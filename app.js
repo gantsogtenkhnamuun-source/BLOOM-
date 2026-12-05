@@ -162,3 +162,14 @@ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download="BL
 }
 
 initDates();renderSchedule();renderSteps();renderCarousel();renderTodos();renderWater();renderCountdown();renderGoals();renderJournals();
+
+function syncToIphoneAlarms(){
+  const list=allPlans[selectedDate]||[];
+  if(!list.length)return alert("Энэ өдөрт хуваарь алга байна! 🎀");
+  const lines=list.map(x=>x.time+"|"+x.text).join("\n");
+  navigator.clipboard.writeText(lines).then(()=>{
+    window.location.href="shortcuts://run-shortcut?name=BLOOM_Alarms";
+  }).catch(()=>{
+    alert("Хуваарь бэлэн боллоо! Shortcuts руу орж BLOOM_Alarms ажиллуулна уу 🌷");
+  });
+}
