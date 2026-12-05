@@ -1,39 +1,58 @@
 function switchTab(p,b){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(p).classList.add('active');if(b){document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active')}}
 
-const defaultSched=[
-{time:"06:00",text:"Өглөөний мэнд! Босох цаг боллоо 🌅💗",done:false},
-{time:"07:30",text:"Хичээлдээ яваарай! Хоцрохгүй шүү 🎀🦋",done:false},
-{time:"13:30",text:"Гэртээ ирлээ! Одоо 30 минут сайхан унт 🌌🤍",done:false},
-{time:"14:00",text:"Босоорой! Гэрийн даалгавруудаа хийгээрэй ⋆˚꩜｡",done:false},
-{time:"15:15",text:"Математикийн нэмэлтдээ явахдаа бэлдээрэй 💕",done:false},
-{time:"15:45",text:"Гэрээсээ гараарай! Амжилт 🌈✨",done:false},
-{time:"18:00",text:"19:00 хүртэл workout хийгээрэй! 💓",done:false},
-{time:"19:00",text:"Workout дууслаа! Одоо хичээлээ хийгээрэй 🦋",done:false},
-{time:"22:00",text:"Self-care цаг! Өөрийгөө халамжил 💋🤍",done:false},
-{time:"22:25",text:"Маргаашийн хуваариа бичнэ үү ⋆˚꩜｡ ‎ . ݁⋆ ۶ৎ",done:false},
-{time:"23:00",text:"Унтах цаг боллоо! Сайхан амраарай 🌌🥰",done:false}
-];
+function getLocalDateStr(offset=0){
+const d=new Date();d.setDate(d.getDate()+offset);
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+}
 
-let schedule=JSON.parse(localStorage.getItem('bloom_schedule'))||defaultSched,lastRung="";
+let allPlans=JSON.parse(localStorage.getItem('bloom_daily_plans'))||{};
+let selectedDate=getLocalDateStr(0),lastRung="";
+
+function initDates(){
+document.getElementById('plan-date-picker').value=selectedDate;
+document.getElementById('home-date-badge').innerText=getLocalDateStr(0);
+}
+function onDateChange(){selectedDate=document.getElementById('plan-date-picker').value;renderSchedule()}
+function shiftPlanDate(days){
+const d=new Date(selectedDate);d.setDate(d.getDate()+days);
+selectedDate=d.toISOString().slice(0,10);
+document.getElementById('plan-date-picker').value=selectedDate;renderSchedule();
+}
+function setPlanToday(){selectedDate=getLocalDateStr(0);initDates();renderSchedule()}
+function setPlanTomorrow(){selectedDate=getLocalDateStr(1);document.getElementById('plan-date-picker').value=selectedDate;renderSchedule()}
 
 function renderSchedule(){
-schedule.sort((a,b)=>a.time.localeCompare(b.time));
+const todayStr=getLocalDateStr(0);
+const todayList=allPlans[todayStr]||[];
+const dayList=allPlans[selectedDate]||[];
+todayList.sort((a,b)=>a.time.localeCompare(b.time));
+dayList.sort((a,b)=>a.time.localeCompare(b.time));
+
+document.getElementById('selected-date-label').innerText=selectedDate===todayStr?"Өнөөдөр ("+selectedDate+")":selectedDate;
+
 const h=document.getElementById('home-schedule-list'),f=document.getElementById('full-schedule-list');
-h.innerHTML='';f.innerHTML='';
-schedule.forEach((x,i)=>{
-const row=`<div class="sched-item" style="opacity:${x.done?.5:1}"><div onclick="toggleSched(${i})" style="flex:1"><span class="sched-time">${x.time}</span><span style="text-decoration:${x.done?'line-through':'none'}">${x.text}</span></div><button onclick="delSched(${i})" style="padding:2px 7px">✕</button></div>`;
-h.innerHTML+=row;f.innerHTML+=row;
+h.innerHTML=todayList.length?'':'<p style="font-size:12px;opacity:.7;text-align:center;padding:8px">Өнөөдрийн хуваарь хоосон байна 🎀</p>';
+todayList.forEach((x,i)=>{
+h.innerHTML+=`<div class="sched-item" style="opacity:${x.done?.5:1}"><div onclick="toggleSched('${todayStr}',${i})" style="flex:1"><span class="sched-time">${x.time}</span><span style="text-decoration:${x.done?'line-through':'none'}">${x.text}</span></div></div>`;
+});
+
+f.innerHTML=dayList.length?'':'<p style="font-size:12px;opacity:.7;text-align:center;padding:8px">Энэ өдөрт төлөвлөгөө алга, дээрээс нэмээрэй ✨</p>';
+dayList.forEach((x,i)=>{
+f.innerHTML+=`<div class="sched-item" style="opacity:${x.done?.5:1}"><div onclick="toggleSched('${selectedDate}',${i})" style="flex:1"><span class="sched-time">${x.time}</span><span style="text-decoration:${x.done?'line-through':'none'}">${x.text}</span></div><button onclick="delSched('${selectedDate}',${i})" style="padding:2px 7px">✕</button></div>`;
 });
 }
+
 function addScheduleItem(){
 const t=document.getElementById('sched-time-input').value,m=document.getElementById('sched-text-input').value.trim();
 if(!t||!m)return;
-schedule.push({time:t,text:m,done:false});localStorage.setItem('bloom_schedule',JSON.stringify(schedule));
+if(!allPlans[selectedDate])allPlans[selectedDate]=[];
+allPlans[selectedDate].push({time:t,text:m,done:false});
+localStorage.setItem('bloom_daily_plans',JSON.stringify(allPlans));
 document.getElementById('sched-text-input').value='';renderSchedule();
 }
-function toggleSched(i){schedule[i].done=!schedule[i].done;localStorage.setItem('bloom_schedule',JSON.stringify(schedule));renderSchedule()}
-function delSched(i){schedule.splice(i,1);localStorage.setItem('bloom_schedule',JSON.stringify(schedule));renderSchedule()}
-function resetDefaultSchedule(){schedule=JSON.parse(JSON.stringify(defaultSched));localStorage.setItem('bloom_schedule',JSON.stringify(schedule));renderSchedule()}
+function toggleSched(dt,i){allPlans[dt][i].done=!allPlans[dt][i].done;localStorage.setItem('bloom_daily_plans',JSON.stringify(allPlans));renderSchedule()}
+function delSched(dt,i){allPlans[dt].splice(i,1);localStorage.setItem('bloom_daily_plans',JSON.stringify(allPlans));renderSchedule()}
+function clearDaySchedule(){allPlans[selectedDate]=[];localStorage.setItem('bloom_daily_plans',JSON.stringify(allPlans));renderSchedule()}
 
 function playCuteChime(){
 try{
@@ -50,8 +69,13 @@ function showAlarmPopup(t,m){document.getElementById('alarm-modal-time').innerTe
 function dismissAlarm(){document.getElementById('alarm-modal').classList.remove('show')}
 
 setInterval(()=>{
-const d=new Date(),cur=String(d.getHours()).padStart(2,'0')+":"+String(d.getMinutes()).padStart(2,'0');
-if(cur!==lastRung){const m=schedule.find(s=>s.time===cur&&!s.done);if(m){lastRung=cur;playCuteChime();showAlarmPopup(m.time,m.text)}}
+const d=new Date(),cur=String(d.getHours()).padStart(2,'0')+":"+String(d.getMinutes()).padStart(2,'0'),todayStr=getLocalDateStr(0);
+const key=todayStr+"_"+cur;
+if(key!==lastRung){
+const list=allPlans[todayStr]||[];
+const m=list.find(s=>s.time===cur&&!s.done);
+if(m){lastRung=key;playCuteChime();showAlarmPopup(m.time,m.text)}
+}
 },5000);
 
 let wakeLock=null;
@@ -133,8 +157,8 @@ function renderJournals(){document.getElementById('journal-list').innerHTML=jour
 function saveJournal(){const x=document.getElementById('journal-input');if(!x.value.trim())return;journals.unshift({date:new Date().toLocaleDateString('mn-MN'),text:x.value.trim()});x.value='';localStorage.setItem('bloom_journals',JSON.stringify(journals));renderJournals()}
 
 function exportData(){
-const b=new Blob([JSON.stringify({schedule,steps,todos,water,goals,journals,countdown:JSON.parse(localStorage.getItem('bloom_countdown'))},null,2)],{type:"application/json"});
-const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download="BLOOM_Backup_"+new Date().toISOString().slice(0,10)+".json";a.click();
+const b=new Blob([JSON.stringify({allPlans,steps,todos,water,goals,journals,countdown:JSON.parse(localStorage.getItem('bloom_countdown'))},null,2)],{type:"application/json"});
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download="BLOOM_Backup_"+getLocalDateStr(0)+".json";a.click();
 }
 
-renderSchedule();renderSteps();renderCarousel();renderTodos();renderWater();renderCountdown();renderGoals();renderJournals();
+initDates();renderSchedule();renderSteps();renderCarousel();renderTodos();renderWater();renderCountdown();renderGoals();renderJournals();
