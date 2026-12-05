@@ -170,7 +170,39 @@
   </section>
 
   <!-- 4. GOALS & JOURNAL PAGE -->
+    <!-- 4. GOALS & JOURNAL PAGE -->
   <section id="journal" class="page">
+    <div class="card" style="margin-bottom:12px;">
+      <h3>🎓 University & Personal Goals</h3>
+      <p style="font-size:11px; opacity:0.75; margin-bottom:6px;">💡 Зорилго дээрээ удаан дарвал зураг нэмнэ 🎀</p>
+      <input type="text" id="goal-input" placeholder="Шинэ зорилго...">
+      <input type="file" id="goal-photo-picker" accept="image/*" style="display:none;" onchange="handleGoalPhoto(event)">
+      <button onclick="addGoal()" style="width:100%;">Зорилго нэмэх ✨</button>
+      <div id="goal-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>🎁 Secret Journal Box</h3>
+      <div style="font-size:11px; margin-bottom:6px; color:#D991B1; font-weight:600;">Сэтгэл хөдлөлийн стикер сонгох:</div>
+      <div id="sticker-bar" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+        <button type="button" onclick="pickSticker('💗')" style="padding:4px 8px;">💗</button>
+        <button type="button" onclick="pickSticker('🥹')" style="padding:4px 8px;">🥹</button>
+        <button type="button" onclick="pickSticker('😭')" style="padding:4px 8px;">😭</button>
+        <button type="button" onclick="pickSticker('✨')" style="padding:4px 8px;">✨</button>
+        <button type="button" onclick="pickSticker('🦋')" style="padding:4px 8px;">🦋</button>
+        <button type="button" onclick="pickSticker('🌸')" style="padding:4px 8px;">🌸</button>
+        <button type="button" onclick="pickSticker('🔥')" style="padding:4px 8px;">🔥</button>
+        <button type="button" onclick="pickSticker('🎀')" style="padding:4px 8px;">🎀</button>
+        <button type="button" onclick="pickSticker('🤍')" style="padding:4px 8px;">🤍</button>
+        <button type="button" onclick="pickSticker('😴')" style="padding:4px 8px;">😴</button>
+      </div>
+      <div style="font-size:12px; margin-bottom:6px;">Сонгосон стикер: <span id="chosen-sticker" style="font-size:18px;">💗</span></div>
+      <textarea id="journal-input" rows="4" placeholder="Нууц бодол, мэдрэмжээ бичээрэй... Хайрцагт таглагдаж хадгалагдана 🎁"></textarea>
+      <button onclick="saveJournal()" style="width:100%; background:#D991B1; color:#fff;">🎁 Бэлгийн хайрцагт хийж таглах</button>
+      <div id="journal-list" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
     <div class="card" style="margin-bottom:12px;">
       <h3>🎓 University & Personal Goals</h3>
       <input type="text" id="goal-input" placeholder="Шинэ зорилго...">
