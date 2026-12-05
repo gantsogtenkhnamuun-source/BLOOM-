@@ -21,9 +21,7 @@
       background: #FFF8FA; border: 3px solid #D991B1; border-radius: 28px;
       padding: 24px 20px; text-align: center; max-width: 340px; width: 100%;
       box-shadow: 0 10px 30px rgba(217, 145, 177, 0.4);
-      animation: popIn 0.3s ease;
     }
-    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .sched-item {
       display: flex; justify-content: space-between; align-items: center;
       padding: 8px 10px; margin-bottom: 6px; background: #fff;
@@ -34,11 +32,15 @@
       display: flex; justify-content: space-between; align-items: center;
       background: #FCE8F0; padding: 8px 12px; border-radius: 14px; margin-bottom: 10px; font-size: 12px;
     }
+    .date-nav {
+      display: flex; gap: 6px; align-items: center; margin-bottom: 10px;
+    }
+    .date-nav input { margin-bottom: 0; text-align: center; font-weight: 600; color: #D991B1; }
   </style>
 </head>
 <body>
 
-  <!-- ALARM POPUP MODAL -->
+  <!-- ALARM POPUP -->
   <div id="alarm-modal" class="alarm-overlay">
     <div class="alarm-box">
       <div style="font-size: 14px; color: #D991B1; margin-bottom: 6px;">⋆˚꩜｡ ‎ . ݁⋆ ۶ৎ ݁˖ . ݁</div>
@@ -58,27 +60,24 @@
     <div class="wake-bar">
       <span id="wake-status">🌙 Сэрүүлэг бэлэн</span>
       <div>
-        <button onclick="testAlarmSound()" style="padding: 4px 8px; font-size: 11px;">🔔 Дуу шалгах</button>
+        <button onclick="testAlarmSound()" style="padding: 4px 8px; font-size: 11px;">🔔 Дуу</button>
         <button onclick="toggleWakeLock()" id="wake-btn" style="padding: 4px 8px; font-size: 11px;">Дэлгэц асаах</button>
       </div>
     </div>
 
     <div class="grid-home">
-      <!-- Center/Top: Cat & Quote Carousel -->
       <div class="card full carousel-box" onclick="nextSlide()">
         <h3>🐱 Daily Mood <span style="font-size:10px;">(Дарж солих 🎀)</span></h3>
         <img id="carousel-img" src="" alt="Mood">
         <p class="quote-text" id="carousel-quote"></p>
       </div>
 
-      <!-- Next Alarm Preview & Today Schedule -->
       <div class="card full">
-        <h3>⏰ Миний цагийн хуваарь <span>. ݁⋆ ۶ৎ</span></h3>
+        <h3>⏰ Өнөөдрийн төлөвлөгөө <span id="home-date-badge" style="font-size:11px;"></span></h3>
         <div id="home-schedule-list"></div>
-        <button onclick="switchTab('schedule')" style="width:100%; margin-top:6px;">✏️ Хуваарь засах / Нэмэх</button>
+        <button onclick="switchTab('schedule')" style="width:100%; margin-top:6px;">📅 Өдөр сонгох / Хуваарь бичих</button>
       </div>
 
-      <!-- Top Left: Stopwatch -->
       <div class="card">
         <h3>⏱ Stopwatch</h3>
         <div id="sw-display" style="font-size: 20px; font-weight: bold; margin: 6px 0;">00:00</div>
@@ -86,14 +85,12 @@
         <button onclick="resetStopwatch()">Reset</button>
       </div>
 
-      <!-- Top Right: To-do -->
       <div class="card">
         <h3>🎀 To-do</h3>
         <div id="mini-todo-list"></div>
         <button onclick="switchTab('tools')" style="margin-top:6px; width:100%;">+ Нэмэх</button>
       </div>
 
-      <!-- Steps Tracker -->
       <div class="card full">
         <h3>👟 Өнөөдрийн алхам <span id="step-count">0 / 8000</span></h3>
         <div style="display:flex; gap:6px; margin-top:6px;">
@@ -103,21 +100,18 @@
         </div>
       </div>
 
-      <!-- Bottom Left: Zen Breath -->
       <div class="card">
         <h3>🫧 Zen Breath</h3>
         <p id="breath-text" style="font-size:13px; margin:8px 0;">Тайван амьсгал...</p>
         <button onclick="startBreath()">Эхлэх</button>
       </div>
 
-      <!-- Bottom Right: Exam Countdown -->
       <div class="card">
         <h3>⏳ Countdown</h3>
         <div id="countdown-days" style="font-size:20px; font-weight:bold; color:var(--rose);">--</div>
         <p id="countdown-title" style="font-size:11px;">Зорилго тохируулах</p>
       </div>
 
-      <!-- Water Tracker -->
       <div class="card full">
         <h3>💧 Water Tracker <span id="water-count">0 / 8</span></h3>
         <div style="display:flex; gap:8px; margin-top:6px;">
@@ -128,17 +122,30 @@
     </div>
   </section>
 
-  <!-- 2. SCHEDULE & ALARM PAGE -->
+  <!-- 2. DAILY PLANNER & ALARM PAGE -->
   <section id="schedule" class="page">
     <div class="card" style="margin-bottom:12px;">
-      <h3>⏰ Шинэ сэрүүлэг & хуваарь нэмэх 🎀</h3>
+      <h3>📅 Аль өдрийн хуваарь вэ? 🎀</h3>
+      <div class="date-nav">
+        <button onclick="shiftPlanDate(-1)">◀</button>
+        <input type="date" id="plan-date-picker" onchange="onDateChange()">
+        <button onclick="shiftPlanDate(1)">▶</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button onclick="setPlanToday()" style="flex:1; font-size:11px;">Өнөөдөр</button>
+        <button onclick="setPlanTomorrow()" style="flex:1; font-size:11px;">Маргааш ✨</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <h3>⏰ Энэ өдөрт сэрүүлэг & ажил нэмэх</h3>
       <input type="time" id="sched-time-input">
-      <input type="text" id="sched-text-input" placeholder="Жишээ: Хичээлдээ яваарай 🦋💗">
-      <button onclick="addScheduleItem()" style="width:100%;">Сэрүүлэг нэмэх ⋆˚꩜｡</button>
+      <input type="text" id="sched-text-input" placeholder="Хийх зүйлээ бичнэ үү... 🦋💗">
+      <button onclick="addScheduleItem()" style="width:100%;">Хуваарьт нэмэх ⋆˚꩜｡</button>
     </div>
 
     <div class="card">
-      <h3>📋 Миний сэрүүлгүүд <button onclick="resetDefaultSchedule()" style="font-size:10px; padding:3px 7px;">Monday сэргээх</button></h3>
+      <h3>📋 <span id="selected-date-label">Хуваарь</span> <button onclick="clearDaySchedule()" style="font-size:10px; padding:3px 7px;">Цэвэрлэх</button></h3>
       <div id="full-schedule-list" style="margin-top:8px;"></div>
     </div>
   </section>
@@ -195,10 +202,10 @@
   <!-- BOTTOM NAVIGATION -->
   <nav>
     <button class="active" onclick="switchTab('home', this)"><span>🏠</span>Home</button>
-    <button onclick="switchTab('schedule', this)"><span>⏰</span>Alarm</button>
+    <button onclick="switchTab('schedule', this)"><span>📅</span>Planner</button>
     <button onclick="switchTab('tools', this)"><span>🎀</span>Tools</button>
     <button onclick="switchTab('journal', this)"><span>📖</span>Journal</button>
-    <button onclick="switchTab('profile', this)"><span>🌷</span>Profile</button>
+    <button class="switchTab" onclick="switchTab('profile', this)"><span>🌷</span>Profile</button>
   </nav>
 
   <script src="./app.js"></script>
