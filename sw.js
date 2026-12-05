@@ -1,4 +1,4 @@
-const CACHE_NAME = "bloom-v1";
+const CACHE_NAME = "bloom-v2";
 const FILES = [
   "./",
   "./index.html",
