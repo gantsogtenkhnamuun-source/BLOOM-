@@ -173,3 +173,11 @@ function syncToIphoneAlarms(){
     alert("Хуваарь бэлэн боллоо! Shortcuts руу орж BLOOM_Alarms ажиллуулна уу 🌷");
   });
 }
+
+function syncToIphoneAlarms(){
+  const list=allPlans[selectedDate]||[];
+  if(!list.length)return alert("Эхлээд хуваарьт нэмнэ үү! 🎀");
+  const lines=list.map(x=>x.time+"|"+x.text).join("\n");
+  const ta=document.createElement("textarea");ta.value=lines;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);
+  window.location.href="shortcuts://run-shortcut?name=BLOOM_Alarms";
+}
