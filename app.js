@@ -208,9 +208,8 @@ function saveJournal(){
   x.value='';localStorage.setItem('bloom_journals',JSON.stringify(journals));renderJournals();
 }
 
-let journals=JSON.parse(localStorage.getItem('bloom_journals'))||[];
-function renderJournals(){document.getElementById('journal-list').innerHTML=journals.map(j=>`<div class="card" style="margin-bottom:8px"><small style="color:var(--rose)">${j.date}</small><p style="font-size:13px;margin-top:4px">${j.text}</p></div>`).join('')}
-function saveJournal(){const x=document.getElementById('journal-input');if(!x.value.trim())return;journals.unshift({date:new Date().toLocaleDateString('mn-MN'),text:x.value.trim()});x.value='';localStorage.setItem('bloom_journals',JSON.stringify(journals));renderJournals()}
+
+
 
 function exportData(){
 const b=new Blob([JSON.stringify({allPlans,steps,todos,water,goals,journals,countdown:JSON.parse(localStorage.getItem('bloom_countdown'))},null,2)],{type:"application/json"});
