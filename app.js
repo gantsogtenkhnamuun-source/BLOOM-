@@ -179,5 +179,5 @@ function syncToIphoneAlarms(){
   if(!list.length)return alert("Эхлээд хуваарьт нэмнэ үү! 🎀");
   const lines=list.map(x=>x.time+"|"+x.text).join("\n");
   const ta=document.createElement("textarea");ta.value=lines;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);
-  window.location.href="shortcuts://run-shortcut?name=BLOOM_Alarms";
+  window.location.href="shortcuts://run-shortcut?name=Bloom";
 }
