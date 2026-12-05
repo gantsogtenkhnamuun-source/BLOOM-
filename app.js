@@ -147,10 +147,66 @@ const e=document.getElementById('breath-text');e.innerText="Амьсгалаа �
 setTimeout(()=>e.innerText="Түр барь (4с)... ✨",4000);setTimeout(()=>e.innerText="Зөөлөн гарга (4с)... 🍃",8000);setTimeout(()=>e.innerText="Тайван амьсгал...",12000);
 }
 
-let goals=JSON.parse(localStorage.getItem('bloom_goals'))||[];
-function renderGoals(){document.getElementById('goal-list').innerHTML=goals.map((g,i)=>`<div class="todo-item"><span>🎯 ${g}</span><button onclick="delGoal(${i})" style="padding:2px 8px">✕</button></div>`).join('')}
-function addGoal(){const x=document.getElementById('goal-input');if(!x.value.trim())return;goals.push(x.value.trim());x.value='';localStorage.setItem('bloom_goals',JSON.stringify(goals));renderGoals()}
+let goals=JSON.parse(localStorage.getItem('bloom_goals'))||[],activeGoalIdx=null,pressTimer=null;
+function renderGoals(){
+  document.getElementById('goal-list').innerHTML=goals.map((g,i)=>{
+    const item=typeof g==='string'?{text:g,img:''}:g;
+    return `<div class="card" style="margin-bottom:8px;padding:10px;user-select:none;" ontouchstart="startGoalPress(${i})" ontouchend="cancelGoalPress()" onmousedown="startGoalPress(${i})" onmouseup="cancelGoalPress()">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:600;font-size:13px;">🎯 ${item.text}</span>
+        <div>
+          <button onclick="openGoalPhoto(${i})" style="padding:3px 7px;font-size:11px;margin-right:4px;">📸</button>
+          <button onclick="delGoal(${i})" style="padding:3px 7px;font-size:11px;">✕</button>
+        </div>
+      </div>
+      ${item.img?`<img src="${item.img}" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin-top:8px;border:1.5px solid #F7D6E4;">`:''}
+    </div>`;
+  }).join('');
+}
+function startGoalPress(i){pressTimer=setTimeout(()=>openGoalPhoto(i),550)}
+function cancelGoalPress(){if(pressTimer)clearTimeout(pressTimer)}
+function openGoalPhoto(i){activeGoalIdx=i;document.getElementById('goal-photo-picker').click()}
+function handleGoalPhoto(e){
+  const f=e.target.files[0];if(!f||activeGoalIdx===null)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const cur=typeof goals[activeGoalIdx]==='string'?{text:goals[activeGoalIdx],img:''}:goals[activeGoalIdx];
+    cur.img=ev.target.result;goals[activeGoalIdx]=cur;
+    localStorage.setItem('bloom_goals',JSON.stringify(goals));renderGoals();
+  };
+  r.readAsDataURL(f);e.target.value='';
+}
+function addGoal(){
+  const x=document.getElementById('goal-input');if(!x.value.trim())return;
+  goals.push({text:x.value.trim(),img:''});x.value='';
+  localStorage.setItem('bloom_goals',JSON.stringify(goals));renderGoals();
+}
 function delGoal(i){goals.splice(i,1);localStorage.setItem('bloom_goals',JSON.stringify(goals));renderGoals()}
+
+let journals=JSON.parse(localStorage.getItem('bloom_journals'))||[],currentSticker='💗',openBoxes={};
+function pickSticker(s){currentSticker=s;document.getElementById('chosen-sticker').innerText=s}
+function toggleGiftBox(i){openBoxes[i]=!openBoxes[i];renderJournals()}
+function delJournal(i,e){e.stopPropagation();journals.splice(i,1);localStorage.setItem('bloom_journals',JSON.stringify(journals));renderJournals()}
+function renderJournals(){
+  document.getElementById('journal-list').innerHTML=journals.map((j,i)=>{
+    const isOpen=!!openBoxes[i],stk=j.sticker||'💗';
+    return `<div onclick="toggleGiftBox(${i})" class="card" style="margin-bottom:8px;cursor:pointer;background:${isOpen?'#FFF8FA':'#FCE8F0'};border:2px solid #D991B1;transition:0.2s;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:700;color:#D991B1;font-size:13px;">${isOpen?'🎀 Нээлттэй хайрцаг':'🎁 Нууц хайрцаг'} • ${j.date}</span>
+        <div>
+          <span style="font-size:18px;margin-right:6px;">${stk}</span>
+          <button onclick="delJournal(${i},event)" style="padding:2px 7px;font-size:10px;">✕</button>
+        </div>
+      </div>
+      ${isOpen?`<p style="font-size:13px;margin-top:8px;padding-top:8px;border-top:1px dashed #F7D6E4;white-space:pre-wrap;">${j.text}</p>`:`<p style="font-size:11px;opacity:0.75;margin-top:4px;">Дарж бэлгийн хайрцгийг нээнэ үү ⋆˚꩜｡</p>`}
+    </div>`;
+  }).join('');
+}
+function saveJournal(){
+  const x=document.getElementById('journal-input');if(!x.value.trim())return;
+  journals.unshift({date:new Date().toLocaleString('mn-MN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),text:x.value.trim(),sticker:currentSticker});
+  x.value='';localStorage.setItem('bloom_journals',JSON.stringify(journals));renderJournals();
+}
 
 let journals=JSON.parse(localStorage.getItem('bloom_journals'))||[];
 function renderJournals(){document.getElementById('journal-list').innerHTML=journals.map(j=>`<div class="card" style="margin-bottom:8px"><small style="color:var(--rose)">${j.date}</small><p style="font-size:13px;margin-top:4px">${j.text}</p></div>`).join('')}
