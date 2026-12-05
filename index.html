@@ -10,17 +10,75 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
+  <style>
+    .alarm-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(90, 58, 72, 0.55); backdrop-filter: blur(6px);
+      z-index: 999; align-items: center; justify-content: center; padding: 20px;
+    }
+    .alarm-overlay.show { display: flex; }
+    .alarm-box {
+      background: #FFF8FA; border: 3px solid #D991B1; border-radius: 28px;
+      padding: 24px 20px; text-align: center; max-width: 340px; width: 100%;
+      box-shadow: 0 10px 30px rgba(217, 145, 177, 0.4);
+      animation: popIn 0.3s ease;
+    }
+    @keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .sched-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; margin-bottom: 6px; background: #fff;
+      border: 1.5px solid #F7D6E4; border-radius: 14px; font-size: 13px;
+    }
+    .sched-time { font-weight: 700; color: #D991B1; margin-right: 8px; }
+    .wake-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #FCE8F0; padding: 8px 12px; border-radius: 14px; margin-bottom: 10px; font-size: 12px;
+    }
+  </style>
 </head>
 <body>
 
+  <!-- ALARM POPUP MODAL -->
+  <div id="alarm-modal" class="alarm-overlay">
+    <div class="alarm-box">
+      <div style="font-size: 14px; color: #D991B1; margin-bottom: 6px;">⋆˚꩜｡ ‎ . ݁⋆ ۶ৎ ݁˖ . ݁</div>
+      <div id="alarm-modal-time" style="font-size: 28px; font-weight: 800; color: #D991B1;">06:00</div>
+      <p id="alarm-modal-msg" style="font-size: 16px; font-weight: 600; margin: 12px 0 18px; line-height: 1.4;"></p>
+      <button onclick="dismissAlarm()" style="width: 100%; padding: 12px; font-size: 15px; background: #D991B1; color: #fff;">Ойлголоо, хийлээ 🎀</button>
+    </div>
+  </div>
+
   <header>
     <h1>BLOOM 🌷</h1>
-    <p>YOUR LIFE, YOUR RULES ⋆˚꩜｡</p>
+    <p>⋆˚꩜｡ YOUR LIFE, YOUR RULES ‎ . ݁⋆ ۶ৎ ݁˖ . ݁</p>
   </header>
 
   <!-- 1. HOME PAGE -->
   <section id="home" class="page active">
+    <div class="wake-bar">
+      <span id="wake-status">🌙 Сэрүүлэг бэлэн</span>
+      <div>
+        <button onclick="testAlarmSound()" style="padding: 4px 8px; font-size: 11px;">🔔 Дуу шалгах</button>
+        <button onclick="toggleWakeLock()" id="wake-btn" style="padding: 4px 8px; font-size: 11px;">Дэлгэц асаах</button>
+      </div>
+    </div>
+
     <div class="grid-home">
+      <!-- Center/Top: Cat & Quote Carousel -->
+      <div class="card full carousel-box" onclick="nextSlide()">
+        <h3>🐱 Daily Mood <span style="font-size:10px;">(Дарж солих 🎀)</span></h3>
+        <img id="carousel-img" src="" alt="Mood">
+        <p class="quote-text" id="carousel-quote"></p>
+      </div>
+
+      <!-- Next Alarm Preview & Today Schedule -->
+      <div class="card full">
+        <h3>⏰ Миний цагийн хуваарь <span>. ݁⋆ ۶ৎ</span></h3>
+        <div id="home-schedule-list"></div>
+        <button onclick="switchTab('schedule')" style="width:100%; margin-top:6px;">✏️ Хуваарь засах / Нэмэх</button>
+      </div>
+
+      <!-- Top Left: Stopwatch -->
       <div class="card">
         <h3>⏱ Stopwatch</h3>
         <div id="sw-display" style="font-size: 20px; font-weight: bold; margin: 6px 0;">00:00</div>
@@ -28,110 +86,117 @@
         <button onclick="resetStopwatch()">Reset</button>
       </div>
 
+      <!-- Top Right: To-do -->
       <div class="card">
         <h3>🎀 To-do</h3>
         <div id="mini-todo-list"></div>
-        <button onclick="switchTab('tools')" data-i18n="addBtn" style="margin-top:6px; width:100%;">+ Нэмэх</button>
+        <button onclick="switchTab('tools')" style="margin-top:6px; width:100%;">+ Нэмэх</button>
       </div>
 
-      <div class="card full carousel-box" onclick="nextSlide()">
-        <h3>🐱 Daily Mood <span data-i18n="tapChange" style="font-size:10px;">(Дарж солих)</span></h3>
-        <img id="carousel-img" src="" alt="Mood">
-        <p class="quote-text" id="carousel-quote"></p>
-      </div>
-
-      <div class="card">
-        <h3>🫧 Zen Breath</h3>
-        <p id="breath-text" data-i18n="breathReady" style="font-size:14px; margin:8px 0;">Тайван амьсгал...</p>
-        <button onclick="startBreath()" data-i18n="startBtn">Эхлэх</button>
-      </div>
-
-      <div class="card">
-        <h3>⏳ Countdown</h3>
-        <div id="countdown-days" style="font-size:20px; font-weight:bold; color:var(--rose);">--</div>
-        <p id="countdown-title" data-i18n="setGoal" style="font-size:11px;">Зорилго тохируулах</p>
-      </div>
-
+      <!-- Steps Tracker -->
       <div class="card full">
-        <h3>💧 Water Tracker <span id="water-count">0 / 8</span></h3>
-        <div style="display:flex; gap:8px; margin-top:6px;">
-          <button onclick="addWater(1)" data-i18n="addCup" style="flex:1;">+1 аяга 💧</button>
-          <button onclick="resetWater()" data-i18n="resetBtn">Тэглэх</button>
+        <h3>👟 Өнөөдрийн алхам <span id="step-count">0 / 8000</span></h3>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button onclick="toggleStepSensor()" id="step-btn" style="flex:1;">🚶‍♀️ Алхалт хэмжих</button>
+          <button onclick="addSteps(500)">+500</button>
+          <button onclick="resetSteps()">↺</button>
         </div>
       </div>
 
+      <!-- Bottom Left: Zen Breath -->
+      <div class="card">
+        <h3>🫧 Zen Breath</h3>
+        <p id="breath-text" style="font-size:13px; margin:8px 0;">Тайван амьсгал...</p>
+        <button onclick="startBreath()">Эхлэх</button>
+      </div>
+
+      <!-- Bottom Right: Exam Countdown -->
+      <div class="card">
+        <h3>⏳ Countdown</h3>
+        <div id="countdown-days" style="font-size:20px; font-weight:bold; color:var(--rose);">--</div>
+        <p id="countdown-title" style="font-size:11px;">Зорилго тохируулах</p>
+      </div>
+
+      <!-- Water Tracker -->
       <div class="card full">
-        <h3>📅 <span data-i18n="todayLabel">Өнөөдөр</span></h3>
-        <p id="today-date" style="font-size:15px; font-weight:600;"></p>
+        <h3>💧 Water Tracker <span id="water-count">0 / 8</span></h3>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <button onclick="addWater(1)" style="flex:1;">+1 аяга 💧</button>
+          <button onclick="resetWater()">Тэглэх</button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 2. TOOLS PAGE -->
+  <!-- 2. SCHEDULE & ALARM PAGE -->
+  <section id="schedule" class="page">
+    <div class="card" style="margin-bottom:12px;">
+      <h3>⏰ Шинэ сэрүүлэг & хуваарь нэмэх 🎀</h3>
+      <input type="time" id="sched-time-input">
+      <input type="text" id="sched-text-input" placeholder="Жишээ: Хичээлдээ яваарай 🦋💗">
+      <button onclick="addScheduleItem()" style="width:100%;">Сэрүүлэг нэмэх ⋆˚꩜｡</button>
+    </div>
+
+    <div class="card">
+      <h3>📋 Миний сэрүүлгүүд <button onclick="resetDefaultSchedule()" style="font-size:10px; padding:3px 7px;">Monday сэргээх</button></h3>
+      <div id="full-schedule-list" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- 3. TOOLS PAGE -->
   <section id="tools" class="page">
     <div class="card" style="margin-bottom:12px;">
-      <h3>🎀 <span data-i18n="myTodoTitle">Миний To-do жагсаалт</span></h3>
-      <input type="text" id="todo-input" placeholder="...">
-      <button onclick="addTodo()" data-i18n="saveAddBtn" style="width:100%;">Нэмэх</button>
+      <h3>🎀 Миний To-do жагсаалт</h3>
+      <input type="text" id="todo-input" placeholder="Хийх ажлаа бичнэ үү...">
+      <button onclick="addTodo()" style="width:100%;">Нэмэх</button>
       <div id="full-todo-list" style="margin-top:10px;"></div>
     </div>
 
     <div class="card">
-      <h3>⏳ <span data-i18n="setCountdownTitle">Чухал өдөр тохируулах</span></h3>
+      <h3>⏳ Чухал өдөр тохируулах</h3>
       <input type="text" id="exam-name-input" placeholder="IELTS / Exam...">
       <input type="date" id="exam-date-input">
-      <button onclick="saveCountdown()" data-i18n="saveBtn" style="width:100%;">Хадгалах</button>
+      <button onclick="saveCountdown()" style="width:100%;">Хадгалах</button>
     </div>
   </section>
 
-  <!-- 3. GOALS PAGE -->
-  <section id="goals" class="page">
-    <div class="card">
+  <!-- 4. GOALS & JOURNAL PAGE -->
+  <section id="journal" class="page">
+    <div class="card" style="margin-bottom:12px;">
       <h3>🎓 University & Personal Goals</h3>
-      <input type="text" id="goal-input" placeholder="IELTS 7.5...">
-      <button onclick="addGoal()" data-i18n="addGoalBtn" style="width:100%;">Зорилго нэмэх</button>
+      <input type="text" id="goal-input" placeholder="Шинэ зорилго...">
+      <button onclick="addGoal()" style="width:100%;">Зорилго нэмэх</button>
       <div id="goal-list" style="margin-top:10px;"></div>
     </div>
-  </section>
 
-  <!-- 4. JOURNAL PAGE -->
-  <section id="journal" class="page">
     <div class="card">
       <h3>📖 My Journal</h3>
-      <textarea id="journal-input" rows="5" placeholder="..."></textarea>
-      <button onclick="saveJournal()" data-i18n="saveJournalBtn" style="width:100%;">Тэмдэглэл хадгалах</button>
+      <textarea id="journal-input" rows="4" placeholder="Өнөөдрийн бодол, мэдрэмжээ бичээрэй... 🤍"></textarea>
+      <button onclick="saveJournal()" style="width:100%;">Тэмдэглэл хадгалах</button>
       <div id="journal-list" style="margin-top:12px;"></div>
     </div>
   </section>
 
-  <!-- 5. PROFILE & SETTINGS PAGE -->
+  <!-- 5. PROFILE PAGE -->
   <section id="profile" class="page">
     <div class="card" style="margin-bottom:12px;">
-      <h3>🌐 <span data-i18n="langTitle">Хэл сонгох / Language</span></h3>
-      <select id="lang-select" onchange="changeLanguage(this.value)">
-        <option value="mn">Монгол (MN)</option>
-        <option value="en">English (EN)</option>
-      </select>
-    </div>
-
-    <div class="card" style="margin-bottom:12px;">
-      <h3>🌷 <span data-i18n="carouselTitle">Carousel зураг & ишлэл</span></h3>
+      <h3>🌷 Carousel зураг & ишлэл</h3>
       <input type="file" id="img-upload" accept="image/*">
-      <input type="text" id="quote-input" placeholder="...">
-      <button onclick="addCarouselItem()" data-i18n="addCarouselBtn" style="width:100%;">Нэмэх</button>
+      <input type="text" id="quote-input" placeholder="Өөрийн ишлэлээ бичнэ үү...">
+      <button onclick="addCarouselItem()" style="width:100%;">Нэмэх</button>
     </div>
 
     <div class="card">
-      <h3>💾 <span data-i18n="backupTitle">Өгөгдөл нөөцлөх (Backup)</span></h3>
-      <button onclick="exportData()" data-i18n="exportBtn" style="width:100%;">Өгөгдөл татах (JSON)</button>
+      <h3>💾 Өгөгдөл нөөцлөх (Backup)</h3>
+      <button onclick="exportData()" style="width:100%;">Өгөгдөл татах (JSON)</button>
     </div>
   </section>
 
   <!-- BOTTOM NAVIGATION -->
   <nav>
     <button class="active" onclick="switchTab('home', this)"><span>🏠</span>Home</button>
+    <button onclick="switchTab('schedule', this)"><span>⏰</span>Alarm</button>
     <button onclick="switchTab('tools', this)"><span>🎀</span>Tools</button>
-    <button class="switchTab" onclick="switchTab('goals', this)"><span>🎓</span>Goals</button>
     <button onclick="switchTab('journal', this)"><span>📖</span>Journal</button>
     <button onclick="switchTab('profile', this)"><span>🌷</span>Profile</button>
   </nav>
